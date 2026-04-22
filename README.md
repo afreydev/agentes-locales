@@ -1,0 +1,711 @@
+# 🛠️ Taller: IA Local, Agentes de Código y Sandboxing Seguro
+
+> **Duración:** ~2 horas · **Modalidad:** Virtual (Zoom) · **Nivel:** Principiante/Intermedio  
+> **Público:** Estudiantes de últimos semestres de Ingeniería de Sistemas y docentes
+
+---
+
+## 📋 Tabla de contenidos
+
+1. [Descripción general](#-descripción-general)
+2. [Herramientas del taller](#-herramientas-del-taller)
+3. [Agenda](#-agenda)
+4. [Módulo 1 — Ollama: modelos LLM locales](#-módulo-1--ollama-modelos-llm-locales)
+5. [Módulo 2 — OpenCode: agente de codificación](#-módulo-2--opencode-agente-de-codificación)
+6. [Módulo 3 — Greywall: sandboxing para agentes IA](#-módulo-3--greywall-sandboxing-para-agentes-ia)
+7. [Módulo 4 — Todo junto: flujo completo](#-módulo-4--todo-junto-flujo-completo)
+8. [Método PREP para trabajar con agentes de código](#-método-prep-para-trabajar-con-agentes-de-código)
+9. [Requisitos previos](#-requisitos-previos)
+10. [Recursos adicionales](#-recursos-adicionales)
+
+---
+
+## 📌 Descripción general
+
+En este taller aprenderás a construir un entorno de desarrollo asistido por IA que corre **completamente en tu máquina**: sin costos de API, sin enviar tu código a la nube y con controles de seguridad sobre lo que el agente puede hacer.
+
+```
+Tu computador
+├── Ollama          ← Sirve modelos LLM localmente (Llama 3, DeepSeek, etc.)
+├── OpenCode        ← Agente de codificación que usa esos modelos
+└── Greywall        ← Sandbox que controla qué puede tocar el agente
+```
+
+**¿Por qué importa esto?**
+
+- Los agentes de IA pueden leer, modificar y crear archivos en tu sistema.
+- Sin controles, un agente podría instalar dependencias inesperadas, exfiltrar código o modificar archivos fuera del proyecto.
+- Greywall actúa como "correa de seguridad" sin reemplazar las protecciones propias del agente.
+
+---
+
+## 🧰 Herramientas del taller
+
+| Herramienta | Qué hace | Sitio |
+|-------------|----------|-------|
+| **Ollama** | Descarga y sirve modelos LLM localmente vía API REST | [ollama.com](https://ollama.com) |
+| **OpenCode** | Agente de codificación open source para la terminal (similar a Claude Code) | [opencode.ai](https://opencode.ai) |
+| **Greywall** | Sandbox deny-by-default para comandos y agentes IA | [docs.greywall.io](https://docs.greywall.io) |
+
+---
+
+## 📅 Agenda
+
+| Tiempo | Bloque | Descripción |
+|--------|--------|-------------|
+| `0:00 – 0:10` | 🎯 Bienvenida | Contexto, objetivos, verificación técnica |
+| `0:10 – 0:40` | 🦙 Módulo 1 | Ollama: instalar, descargar modelos, usar la API |
+| `0:40 – 1:10` | 🤖 Módulo 2 | OpenCode: instalar, configurar con Ollama, primer agente |
+| `1:10 – 1:15` | ☕ Pausa | — |
+| `1:15 – 1:45` | 🔒 Módulo 3 | Greywall: instalar, modo aprendizaje, sandboxear OpenCode |
+| `1:45 – 2:00` | 🔗 Módulo 4 | Flujo completo + Método PREP + Q&A |
+
+---
+
+## 🦙 Módulo 1 — Ollama: modelos LLM locales
+
+**Duración:** 30 minutos
+
+### ¿Qué es Ollama?
+
+Ollama es el "Docker para modelos de IA": descarga modelos open source, los empaqueta con su configuración y los expone como un servidor REST local en el puerto `11434`. Tu código o cualquier herramienta puede llamarlo igual que llamaría a la API de OpenAI, sin salir de tu red.
+
+**Ventajas para el contexto universitario:**
+- Sin costo por token
+- Los datos (código, documentos) nunca salen del equipo
+- Funciona offline una vez descargado el modelo
+
+### Requisitos de hardware
+
+| RAM disponible | Modelos recomendados |
+|---------------|---------------------|
+| 8 GB | `llama3.2:3b`, `gemma3:4b`, `qwen2.5-coder:3b` |
+| 16 GB | `llama3.2:8b`, `deepseek-coder:7b`, `mistral:7b` |
+| 32 GB+ | `llama3.1:13b`, `deepseek-coder:33b` |
+
+> 💡 Para este taller usaremos modelos de 3–7B que funcionan bien sin GPU dedicada.
+
+---
+
+### 1.1 Instalación
+
+#### Windows (WSL2) — recomendado para este taller
+
+```bash
+# Dentro de tu terminal WSL2 (Ubuntu)
+curl -fsSL https://ollama.com/install.sh | sh
+
+# Verificar instalación
+ollama --version
+```
+
+> ⚠️ **Importante en WSL2:** Ollama corre como servicio en segundo plano. Si el comando anterior no arranca el servicio automáticamente, ejecuta `ollama serve &` en una terminal separada.
+
+#### macOS
+
+```bash
+# Con Homebrew (recomendado — siempre actualizado)
+brew install ollama
+
+# O descarga el instalador desde ollama.com/download
+```
+
+#### Linux (Ubuntu/Debian nativo)
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+```
+
+---
+
+### 1.2 Descargar y correr tu primer modelo
+
+```bash
+# Descargar un modelo compacto para codificación (~2 GB)
+ollama pull qwen2.5-coder:3b
+
+# Interactuar con él directamente en la terminal
+ollama run qwen2.5-coder:3b
+
+# Salir del chat interactivo
+/bye
+```
+
+**Comandos útiles de Ollama:**
+
+```bash
+ollama list                          # Ver modelos descargados
+ollama show qwen2.5-coder:3b         # Info del modelo (parámetros, tamaño)
+ollama rm qwen2.5-coder:3b           # Eliminar un modelo
+ollama ps                            # Ver modelos cargados en memoria
+```
+
+---
+
+### 1.3 Explorar la API REST
+
+Ollama expone una API compatible con OpenAI. Puedes probarlo con curl:
+
+```bash
+# Chat simple
+curl http://localhost:11434/api/chat -d '{
+  "model": "qwen2.5-coder:3b",
+  "messages": [{"role": "user", "content": "Escribe un hola mundo en Python"}],
+  "stream": false
+}'
+
+# Listar modelos disponibles vía API
+curl http://localhost:11434/api/tags
+```
+
+> 💡 El endpoint base es `http://localhost:11434/v1` para compatibilidad con el formato de OpenAI, lo que permite conectar casi cualquier herramienta que soporte OpenAI.
+
+---
+
+### 1.4 Mini-ejercicio (5 min)
+
+1. Descarga el modelo `llama3.2:3b` con `ollama pull llama3.2:3b`
+2. Corre el modelo con `ollama run llama3.2:3b`
+3. Pregúntale: *"¿Cuál es la diferencia entre un proceso y un hilo en sistemas operativos?"*
+4. Sal con `/bye`
+
+---
+
+## 🤖 Módulo 2 — OpenCode: agente de codificación
+
+**Duración:** 30 minutos
+
+### ¿Qué es OpenCode?
+
+OpenCode es un agente de codificación open source disponible como interfaz de terminal, aplicación de escritorio o extensión de IDE. Funciona de manera similar a Claude Code, pero no está acoplado a ningún proveedor específico: aunque recomiendan sus modelos propios, puede usarse con Claude, OpenAI, Google o incluso modelos locales.
+
+Para este taller lo conectaremos directamente con Ollama.
+
+---
+
+### 2.1 Instalación
+
+#### Windows (WSL2) / Linux / macOS
+
+```bash
+# Método recomendado (script oficial)
+curl -fsSL https://opencode.ai/install | bash
+
+# O con npm
+npm i -g opencode-ai@latest
+
+# O con Homebrew (macOS/Linux)
+brew install anomalyco/tap/opencode
+
+# Verificar
+opencode --version
+```
+
+> ⚠️ **En WSL2:** Si OpenCode está instalado vía Homebrew de Linuxbrew, puede haber conflictos con el sandbox de Greywall en el Módulo 3. Se recomienda instalar vía `npm` con un prefijo en el home (`npm config set prefix ~/.npm-global`) o vía el script `curl`.
+
+---
+
+### 2.2 Configurar Ollama como proveedor local
+
+OpenCode puede cargar y usar modelos de un proveedor auto-hospedado compatible con OpenAI. Esto es útil para quienes quieren experimentar con modelos propios. Se configura estableciendo la variable de entorno `LOCAL_ENDPOINT`.
+
+Crea o edita el archivo de configuración:
+
+```bash
+# Ubicación del archivo de config (Linux/WSL)
+~/.config/opencode/opencode.json
+
+# macOS
+~/Library/Application Support/opencode/opencode.json
+```
+
+Contenido del archivo:
+
+```json
+{
+  "agents": {
+    "coder": {
+      "model": "local.qwen2.5-coder:3b"
+    }
+  }
+}
+```
+
+Y establece la variable de entorno antes de correr OpenCode:
+
+```bash
+export LOCAL_ENDPOINT=http://localhost:11434/v1
+opencode
+```
+
+> 💡 Puedes agregar `export LOCAL_ENDPOINT=http://localhost:11434/v1` a tu `~/.bashrc` o `~/.zshrc` para no tener que escribirlo cada vez.
+
+---
+
+### 2.3 Primeros pasos en OpenCode
+
+Si eres nuevo usando un agente de codificación IA, aquí algunos ejemplos para empezar: puedes pedirle a OpenCode que explique el codebase, usar la tecla `@` para buscar archivos en el proyecto, o pedirle que agregue nuevas funcionalidades.
+
+**Flujo básico de uso:**
+
+```bash
+# Navegar al proyecto donde quieres trabajar
+cd ~/mi-proyecto
+
+# Iniciar OpenCode
+LOCAL_ENDPOINT=http://localhost:11434/v1 opencode
+```
+
+**Atajos de teclado importantes:**
+
+| Tecla | Acción |
+|-------|--------|
+| `Tab` | Alternar entre modo Plan y modo Build |
+| `@` | Buscar y referenciar archivos del proyecto |
+| `/undo` | Revertir los últimos cambios |
+| `Ctrl+C` | Salir |
+
+**Modo Plan vs Modo Build:**
+
+OpenCode tiene un modo Plan que desactiva su capacidad de hacer cambios y en su lugar sugiere cómo implementará la funcionalidad. Una vez que te sientas cómodo con el plan, puedes volver al modo Build presionando `Tab` de nuevo.
+
+> 💡 **Buena práctica:** Siempre empezar en modo Plan para tareas que no conoces bien, antes de dejar que el agente haga cambios.
+
+---
+
+### 2.4 Mini-ejercicio (10 min)
+
+1. Crea una carpeta de práctica: `mkdir ~/taller-opencode && cd ~/taller-opencode`
+2. Crea un archivo vacío: `touch calculadora.py`
+3. Inicia OpenCode: `LOCAL_ENDPOINT=http://localhost:11434/v1 opencode`
+4. En modo Plan, escribe: *"Crea una calculadora en Python con las operaciones básicas y manejo de errores"*
+5. Revisa el plan propuesto, luego cambia a modo Build con `Tab` y acepta los cambios
+6. Usa `/undo` para ver cómo se revierten los cambios
+
+---
+
+## 🔒 Módulo 3 — Greywall: sandboxing para agentes IA
+
+**Duración:** 30 minutos
+
+### ¿Qué es Greywall?
+
+Greywall es una herramienta de sandbox con política deny-by-default para comandos. Restringe escrituras al sistema de archivos, bloquea la red por defecto y enruta el tráfico a través de un proxy SOCKS5. Soporta Linux y macOS.
+
+En términos simples: **envuelve cualquier comando (incluido un agente IA) en una "jaula" que solo permite lo que tú autorices explícitamente.**
+
+La filosofía recomendada es tratar al agente como "automatización semi-confiable": restringir escrituras al workspace, configurar el proxy externo para permitir solo los destinos de red que necesitas, y usar el modo `-m` (monitor) para auditar intentos bloqueados y ajustar la política.
+
+---
+
+### 3.1 Instalación
+
+#### Linux (WSL2 / Ubuntu / Debian)
+
+```bash
+# Dependencias necesarias
+sudo apt install bubblewrap socat
+
+# Instalar Greywall desde código fuente (recomendado actualmente)
+git clone https://github.com/GreyhavenHQ/greywall
+cd greywall
+go build -o greywall ./cmd/greywall
+sudo mv greywall /usr/local/bin/
+
+# O con Go install (requiere Go instalado)
+go install github.com/GreyhavenHQ/greywall/cmd/greywall@latest
+```
+
+> ⚠️ **¿No tienes Go instalado?**
+> ```bash
+> sudo apt install golang-go
+> ```
+
+#### macOS
+
+```bash
+# Desde código fuente
+git clone https://github.com/GreyhavenHQ/greywall
+cd greywall
+go build -o greywall ./cmd/greywall
+sudo mv greywall /usr/local/bin/
+```
+
+---
+
+### 3.2 Verificar instalación y explorar características
+
+```bash
+# Ver versión instalada
+greywall --version
+
+# Ver qué características de seguridad están disponibles en tu sistema
+greywall check
+
+# Ver características de seguridad Linux disponibles
+greywall --linux-features
+```
+
+---
+
+### 3.3 Instalar Greyproxy (componente de red)
+
+Greyproxy provee SOCKS5 proxying y un dashboard live de allow/deny para comandos en sandbox. Sin él, todo acceso de red es bloqueado. Puedes usar cualquier proxy SOCKS5 con Greywall, pero Greyproxy es el compañero recomendado.
+
+```bash
+# Instala y arranca Greyproxy (descarga el binario y crea un servicio systemd)
+greywall setup
+```
+
+Una vez instalado, Greyproxy expone:
+- **Proxy SOCKS5** en `localhost:43052`
+- **DNS** en `localhost:43053`
+- **Dashboard web** en `http://localhost:43080` (para aprobar/denegar dominios en tiempo real)
+
+---
+
+### 3.4 Modo de aprendizaje — descubrir qué necesita tu comando
+
+El modo `--learning` traza qué rutas del sistema de archivos necesita tu comando y auto-genera un perfil de configuración.
+
+```bash
+# Correr OpenCode en modo aprendizaje para ver qué rutas necesita
+greywall --learning opencode
+
+# Trabaja normalmente por unos minutos, luego Ctrl+C
+# Greywall mostrará las rutas que OpenCode intentó acceder
+```
+
+Este modo es ideal para principiantes: primero aprendes qué necesita la herramienta, luego creas una política ajustada.
+
+---
+
+### 3.5 Usar una plantilla pre-configurada para agentes
+
+Greywall provee plantillas para agentes de codificación populares. La plantilla `code` enruta todo el tráfico de red a través de un proxy SOCKS5 externo y protege secretos y comandos peligrosos. OpenCode es compatible con esta plantilla.
+
+```bash
+# Sandboxear OpenCode con la plantilla 'code' (recomendada)
+greywall -t code -- opencode
+
+# Con la variable de entorno para Ollama
+LOCAL_ENDPOINT=http://localhost:11434/v1 greywall -t code -- opencode
+```
+
+**Tabla de compatibilidad:**
+
+| Agente | Plantilla | Notas |
+|--------|-----------|-------|
+| OpenCode | `code` | Funciona directo |
+| Claude Code | `code` | Funciona directo |
+| Cursor Agent | `code-relaxed` | Node.js/undici no respeta HTTP_PROXY |
+| Gemini CLI | `code` | Instalar fuera de Linuxbrew en WSL |
+
+---
+
+### 3.6 Modo monitor — auditar sin bloquear
+
+```bash
+# Ver qué intenta acceder tu comando sin bloquearlo
+greywall -m opencode
+
+# Ideal para:
+# - Entender el comportamiento de un paquete antes de ejecutarlo
+# - Depurar por qué algo no funciona dentro del sandbox
+# - Ajustar políticas gradualmente
+```
+
+---
+
+### 3.7 Configuración manual (avanzado)
+
+Si quieres controlar exactamente qué puede hacer el agente, crea tu propio archivo de configuración:
+
+```json
+{
+  "filesystem": {
+    "allowWrite": [
+      ".",
+      "/tmp"
+    ]
+  },
+  "network": {
+    "proxyUrl": "socks5://localhost:43052"
+  }
+}
+```
+
+```bash
+# Usar tu configuración personalizada
+greywall --settings ./greywall.json -- opencode
+```
+
+Greywall incluye protección adicional de "archivos peligrosos" — escrituras bloqueadas independientemente de la config — para reducir vectores de persistencia y manipulación del entorno como `.git/hooks/*`, archivos de inicio de shell (`.zshrc`, `.bashrc`, etc.) y algunos directorios de configuración de editores.
+
+---
+
+### 3.8 Mini-ejercicio (10 min)
+
+1. Arranca Greyproxy con `greywall setup` (solo la primera vez)
+2. Abre el dashboard en el navegador: `http://localhost:43080`
+3. Corre OpenCode en modo monitor para ver qué toca:
+   ```bash
+   LOCAL_ENDPOINT=http://localhost:11434/v1 greywall -m -- opencode
+   ```
+4. En OpenCode, pide algo simple como *"crea un archivo README.md con una descripción del proyecto"*
+5. Observa en la terminal qué rutas intentó acceder Greywall
+6. Ahora corre con el sandbox real y la plantilla `code`:
+   ```bash
+   LOCAL_ENDPOINT=http://localhost:11434/v1 greywall -t code -- opencode
+   ```
+
+---
+
+## 🔗 Módulo 4 — Todo junto: flujo completo
+
+**Duración:** 15 minutos
+
+### El stack completo funcionando
+
+```bash
+# Terminal 1: Asegurarse de que Ollama está corriendo
+ollama serve
+
+# Terminal 2: Lanzar OpenCode dentro del sandbox de Greywall
+cd ~/mi-proyecto
+LOCAL_ENDPOINT=http://localhost:11434/v1 greywall -t code -- opencode
+```
+
+### Flujo recomendado para una sesión de trabajo
+
+```
+1. cd al directorio del proyecto
+2. Lanzar: LOCAL_ENDPOINT=http://localhost:11434/v1 greywall -t code -- opencode
+3. En OpenCode: Tab → modo Plan
+4. Describir la tarea con contexto claro (ver Método PREP abajo)
+5. Revisar el plan propuesto
+6. Tab → modo Build para ejecutar
+7. Revisar los cambios generados
+8. Si algo salió mal: /undo
+```
+
+### Verificar que el sandbox está funcionando
+
+```bash
+# Dentro de la sesión de OpenCode en Greywall, pide al agente:
+# "intenta hacer curl a https://google.com y dime el resultado"
+# → Debería fallar o redirigirse por el proxy, no salir libremente a internet
+```
+
+---
+
+## 🧠 Método PREP para trabajar con agentes de código
+
+Los agentes de codificación como OpenCode son muy poderosos, pero la calidad del resultado depende directamente de cómo planteas las tareas. El método **PREP** es una guía simple para principiantes:
+
+---
+
+### P — Propósito claro
+
+Describe **qué quieres lograr**, no cómo crees que se implementa. El agente elige la implementación.
+
+| ❌ Vago | ✅ Claro |
+|--------|---------|
+| "Mejora mi código" | "Agrega validación de entrada al formulario de registro para que el email tenga formato válido y la contraseña tenga al menos 8 caracteres" |
+| "Arregla el bug" | "La función `calcular_promedio()` falla con `ZeroDivisionError` cuando la lista está vacía. Corrígela para que retorne 0 en ese caso" |
+
+---
+
+### R — Restricciones explícitas
+
+Dile al agente **qué no debe tocar** o qué limitaciones tiene.
+
+```
+Ejemplos:
+- "No modifiques los tests existentes"
+- "Usa solo la librería estándar de Python, sin instalar dependencias nuevas"
+- "Mantén la interfaz pública de la clase sin cambios"
+- "Solo modifica el archivo calculadora.py"
+```
+
+---
+
+### E — Ejemplos cuando puedas
+
+Un ejemplo concreto vale más que una descripción abstracta.
+
+```
+❌ "Maneja los errores correctamente"
+
+✅ "Si el usuario ingresa una letra donde se espera un número,
+   el programa debe mostrar: 'Error: ingresa solo números' 
+   y pedir el dato de nuevo, sin terminar el programa"
+```
+
+---
+
+### P — Plan primero, Build después
+
+Siempre empieza en modo Plan (`Tab` en OpenCode):
+
+1. **Leer el plan completo** antes de ejecutar
+2. Verificar que el agente entendió correctamente el alcance
+3. Si el plan toca archivos que no debería → cancelar y reformular
+4. Solo pasar a Build cuando el plan se ve razonable
+
+> 💡 Esta última "P" es la más importante para principiantes: nunca ejecutes a ciegas. Un agente de IA puede hacer muchos cambios en paralelo. Revisar el plan toma 30 segundos; revertir cambios no deseados puede tomar mucho más.
+
+---
+
+### Ejemplo completo usando PREP
+
+```
+Contexto dado al agente:
+
+"Tengo un script Python llamado scraper.py que descarga datos de una API pública
+y los guarda en un CSV. El problema es que cuando la API devuelve un error 429
+(too many requests), el script termina abruptamente.
+
+Necesito que el script:
+1. Reintente automáticamente hasta 3 veces con espera exponencial (1s, 2s, 4s)
+2. Si después de 3 intentos sigue fallando, guarde los datos parciales que ya
+   descargó y muestre un mensaje indicando cuántos registros se guardaron
+
+Restricciones:
+- Solo modifica scraper.py
+- No uses librerías externas (solo las que ya están importadas)
+- No cambies la estructura del CSV de salida
+
+Antes de hacer cambios, muéstrame el plan"
+```
+
+---
+
+## ✅ Requisitos previos
+
+Antes del taller, asegúrate de tener lo siguiente instalado y funcionando:
+
+### Windows (vía WSL2)
+
+```powershell
+# En PowerShell como Administrador
+wsl --install
+
+# Reiniciar el equipo si es la primera vez
+# Luego abrir Ubuntu desde el menú inicio y completar la configuración inicial
+```
+
+```bash
+# Dentro de WSL2, actualizar e instalar dependencias base
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y curl git build-essential
+
+# Verificar versión de Node.js (para OpenCode)
+node --version  # Debe ser v18 o superior
+
+# Si no tienes Node.js:
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+```
+
+### macOS
+
+```bash
+# Instalar Homebrew si no lo tienes
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+# Dependencias base
+brew install git node go
+```
+
+### Linux (Ubuntu/Debian nativo)
+
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y curl git build-essential golang-go
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+```
+
+---
+
+### Lista de verificación pre-taller
+
+Ejecuta esto antes de conectarte al Zoom:
+
+```bash
+# ¿Tienes curl?
+curl --version
+
+# ¿Tienes Node.js 18+?
+node --version
+
+# ¿Tienes Go (para Greywall)?
+go version
+
+# ¿Tienes al menos 10 GB libres en disco?
+df -h ~
+
+# ¿Tienes al menos 8 GB de RAM?
+free -h     # Linux/WSL
+# En macOS: Menú Apple → Acerca de esta Mac → Memoria
+```
+
+---
+
+## 📚 Recursos adicionales
+
+### Ollama
+- [Documentación oficial](https://ollama.com/docs)
+- [Librería de modelos disponibles](https://ollama.com/library)
+- [Repositorio GitHub](https://github.com/ollama/ollama)
+
+### OpenCode
+- [Documentación oficial](https://opencode.ai/docs)
+- [Primeros pasos](https://opencode.ai/docs/)
+- [Repositorio GitHub](https://github.com/sst/opencode)
+- [Referencia de la CLI](https://opencode.ai/docs/cli/)
+- [Configuración de agentes](https://opencode.ai/docs/agents/)
+
+### Greywall
+- [Documentación oficial](https://docs.greywall.io)
+- [Quickstart](https://docs.greywall.io/greywall/quickstart)
+- [Integración con agentes IA](https://docs.greywall.io/greywall/agents)
+- [Importar config desde Claude Code](https://docs.greywall.io/greywall/import-claude)
+- [Repositorio GitHub](https://github.com/GreyhavenHQ/greywall)
+
+### Modelos recomendados para codificación (Ollama)
+
+| Modelo | Tamaño | Ideal para |
+|--------|--------|-----------|
+| `qwen2.5-coder:3b` | ~2 GB | Equipos con 8 GB RAM, tareas simples |
+| `qwen2.5-coder:7b` | ~4.5 GB | Balance calidad/velocidad |
+| `deepseek-coder:7b` | ~4.1 GB | Codificación general |
+| `codellama:7b` | ~3.8 GB | Contexto extenso, refactoring |
+| `llama3.2:3b` | ~2 GB | Conversación + código básico |
+
+---
+
+## 🗒️ Notas para el facilitador
+
+### Antes del taller (día anterior)
+- Descarga los modelos que vas a demostrar: `ollama pull qwen2.5-coder:3b && ollama pull llama3.2:3b`
+- Prueba el flujo completo: Ollama → OpenCode → Greywall
+- Ten a mano el link del repositorio para compartir en el chat de Zoom
+- Prepara un proyecto de práctica pequeño (un script Python de ~50 líneas funciona bien)
+
+### Durante el taller
+- En Zoom, comparte terminal + navegador (para el dashboard de Greyproxy)
+- Los módulos 1 y 2 se pueden hacer en paralelo con los asistentes
+- El módulo 3 (Greywall) es más técnico — muéstralo tú primero, luego ellos lo instalan
+- Si alguien tiene problemas de instalación, sugiérele seguir mirando y hacerlo después con la guía
+
+### Puntos donde suelen surgir dudas
+- **WSL2 y Ollama:** El servicio de Ollama puede no arrancar automáticamente en WSL2. Solución: `ollama serve &` en terminal separada.
+- **OpenCode + Linuxbrew en WSL2:** Si instalaron OpenCode vía Homebrew de Linux, Greywall puede bloquear el binario de Node de Linuxbrew. Solución: instalar OpenCode vía `npm` con prefijo en home o vía el script `curl`.
+- **Greywall en Windows nativo:** Greywall usa `bubblewrap` para el sandbox en Linux; en Windows solo funciona dentro de WSL2.
+- **Modelos lentos sin GPU:** Es normal que los modelos de 7B tarden 5–15 segundos por respuesta en CPU. Para el taller, los modelos de 3B son más ágiles.
+
+---
+
+*Taller preparado para la comunidad de Ingeniería de Sistemas — 2026*
