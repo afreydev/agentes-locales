@@ -300,35 +300,48 @@ La filosofía recomendada es tratar al agente como "automatización semi-confiab
 
 ### 3.1 Instalación
 
-#### Linux (WSL2 / Ubuntu / Debian)
+#### Linux / WSL2 — script automático (más fácil)
+
+Primero instala las dependencias del sistema:
 
 ```bash
-# Dependencias necesarias
 sudo apt install bubblewrap socat
-
-# Instalar Greywall desde código fuente (recomendado actualmente)
-git clone https://github.com/GreyhavenHQ/greywall
-cd greywall
-go build -o greywall ./cmd/greywall
-sudo mv greywall /usr/local/bin/
-
-# O con Go install (requiere Go instalado)
-go install github.com/GreyhavenHQ/greywall/cmd/greywall@latest
 ```
 
-> ⚠️ **¿No tienes Go instalado?**
-> ```bash
-> sudo apt install golang-go
-> ```
-
-#### macOS
+Luego instala Greywall con el script oficial:
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/GreyhavenHQ/greywall/main/install.sh | sh
+```
+
+Instala el binario en `~/.local/bin/greywall`. Si el comando `greywall` no se reconoce luego, agrega ese directorio al PATH:
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
+```
+
+#### macOS — Homebrew
+
+```bash
+brew tap greyhavenhq/tap
+brew install greywall
+# Instala Greywall y Greyproxy juntos
+```
+
+#### Otras opciones
+
+```bash
+# Go install
+go install github.com/GreyhavenHQ/greywall/cmd/greywall@latest
+
+# Mise
+mise use -g github:GreyhavenHQ/greywall
+mise use -g github:GreyhavenHQ/greyproxy
+
 # Desde código fuente
 git clone https://github.com/GreyhavenHQ/greywall
 cd greywall
-go build -o greywall ./cmd/greywall
-sudo mv greywall /usr/local/bin/
+make setup && make build
 ```
 
 ---
@@ -339,11 +352,8 @@ sudo mv greywall /usr/local/bin/
 # Ver versión instalada
 greywall --version
 
-# Ver qué características de seguridad están disponibles en tu sistema
+# Ver dependencias, características de seguridad disponibles y estado de Greyproxy
 greywall check
-
-# Ver características de seguridad Linux disponibles
-greywall --linux-features
 ```
 
 ---
@@ -353,9 +363,12 @@ greywall --linux-features
 Greyproxy provee SOCKS5 proxying y un dashboard live de allow/deny para comandos en sandbox. Sin él, todo acceso de red es bloqueado. Puedes usar cualquier proxy SOCKS5 con Greywall, pero Greyproxy es el compañero recomendado.
 
 ```bash
-# Instala y arranca Greyproxy (descarga el binario y crea un servicio systemd)
+# Instala Greyproxy y arranca el servicio (solo necesario si NO usaste Homebrew)
 greywall setup
+# → Descarga el binario a ~/.local/bin/greyproxy y crea un servicio systemd de usuario
 ```
+
+> 💡 **macOS con Homebrew:** Greyproxy ya fue instalado como dependencia automática. Solo ejecuta `greywall check` para verificar que está activo.
 
 Una vez instalado, Greyproxy expone:
 - **Proxy SOCKS5** en `localhost:43052`
@@ -370,7 +383,7 @@ El modo `--learning` traza qué rutas del sistema de archivos necesita tu comand
 
 ```bash
 # Correr OpenCode en modo aprendizaje para ver qué rutas necesita
-greywall --learning opencode
+greywall --learning -- opencode
 
 # Trabaja normalmente por unos minutos, luego Ctrl+C
 # Greywall mostrará las rutas que OpenCode intentó acceder
@@ -385,21 +398,22 @@ Este modo es ideal para principiantes: primero aprendes qué necesita la herrami
 Greywall provee plantillas para agentes de codificación populares. La plantilla `code` enruta todo el tráfico de red a través de un proxy SOCKS5 externo y protege secretos y comandos peligrosos. OpenCode es compatible con esta plantilla.
 
 ```bash
-# Sandboxear OpenCode con la plantilla 'code' (recomendada)
-greywall -t code -- opencode
+# Sandboxear OpenCode con el perfil 'code' (recomendado)
+greywall --profile code -- opencode
 
 # Con la variable de entorno para Ollama
-LOCAL_ENDPOINT=http://localhost:11434/v1 greywall -t code -- opencode
+LOCAL_ENDPOINT=http://localhost:11434/v1 greywall --profile code -- opencode
 ```
 
 **Tabla de compatibilidad:**
 
-| Agente | Plantilla | Notas |
-|--------|-----------|-------|
+| Agente | Perfil | Notas |
+|--------|--------|-------|
 | OpenCode | `code` | Funciona directo |
 | Claude Code | `code` | Funciona directo |
-| Cursor Agent | `code-relaxed` | Node.js/undici no respeta HTTP_PROXY |
+| Codex CLI | `code` | Funciona directo |
 | Gemini CLI | `code` | Instalar fuera de Linuxbrew en WSL |
+| Cursor Agent | `code-relaxed` | Node.js/undici no respeta HTTP_PROXY |
 
 ---
 
@@ -407,7 +421,7 @@ LOCAL_ENDPOINT=http://localhost:11434/v1 greywall -t code -- opencode
 
 ```bash
 # Ver qué intenta acceder tu comando sin bloquearlo
-greywall -m opencode
+greywall -m -- opencode
 
 # Ideal para:
 # - Entender el comportamiento de un paquete antes de ejecutarlo
@@ -438,6 +452,9 @@ Si quieres controlar exactamente qué puede hacer el agente, crea tu propio arch
 ```bash
 # Usar tu configuración personalizada
 greywall --settings ./greywall.json -- opencode
+
+# Combinar perfil con toolchain (ej. perfil de código + entorno Python)
+greywall --profile code,python -- opencode
 ```
 
 Greywall incluye protección adicional de "archivos peligrosos" — escrituras bloqueadas independientemente de la config — para reducir vectores de persistencia y manipulación del entorno como `.git/hooks/*`, archivos de inicio de shell (`.zshrc`, `.bashrc`, etc.) y algunos directorios de configuración de editores.
@@ -446,7 +463,9 @@ Greywall incluye protección adicional de "archivos peligrosos" — escrituras b
 
 ### 3.8 Mini-ejercicio (10 min)
 
-1. Arranca Greyproxy con `greywall setup` (solo la primera vez)
+1. Instala Greyproxy (solo la primera vez):
+   - **macOS con Homebrew:** ya instalado — solo verifica con `greywall check`
+   - **Linux / WSL2 / curl install:** ejecuta `greywall setup`
 2. Abre el dashboard en el navegador: `http://localhost:43080`
 3. Corre OpenCode en modo monitor para ver qué toca:
    ```bash
@@ -454,9 +473,9 @@ Greywall incluye protección adicional de "archivos peligrosos" — escrituras b
    ```
 4. En OpenCode, pide algo simple como *"crea un archivo README.md con una descripción del proyecto"*
 5. Observa en la terminal qué rutas intentó acceder Greywall
-6. Ahora corre con el sandbox real y la plantilla `code`:
+6. Ahora corre con el sandbox real y el perfil `code`:
    ```bash
-   LOCAL_ENDPOINT=http://localhost:11434/v1 greywall -t code -- opencode
+   LOCAL_ENDPOINT=http://localhost:11434/v1 greywall --profile code -- opencode
    ```
 
 ---
@@ -473,14 +492,14 @@ ollama serve
 
 # Terminal 2: Lanzar OpenCode dentro del sandbox de Greywall
 cd ~/mi-proyecto
-LOCAL_ENDPOINT=http://localhost:11434/v1 greywall -t code -- opencode
+LOCAL_ENDPOINT=http://localhost:11434/v1 greywall --profile code -- opencode
 ```
 
 ### Flujo recomendado para una sesión de trabajo
 
 ```
 1. cd al directorio del proyecto
-2. Lanzar: LOCAL_ENDPOINT=http://localhost:11434/v1 greywall -t code -- opencode
+2. Lanzar: LOCAL_ENDPOINT=http://localhost:11434/v1 greywall --profile code -- opencode
 3. En OpenCode: Tab → modo Plan
 4. Describir la tarea con contexto claro (ver Método PREP abajo)
 5. Revisar el plan propuesto
@@ -614,15 +633,15 @@ sudo apt install -y nodejs
 # Instalar Homebrew si no lo tienes
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-# Dependencias base
-brew install git node go
+# Dependencias base (Go ya no es necesario para macOS con Homebrew)
+brew install git node
 ```
 
 ### Linux (Ubuntu/Debian nativo)
 
 ```bash
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y curl git build-essential golang-go
+sudo apt install -y curl git build-essential bubblewrap socat
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
 sudo apt install -y nodejs
 ```
@@ -639,9 +658,6 @@ curl --version
 
 # ¿Tienes Node.js 18+?
 node --version
-
-# ¿Tienes Go (para Greywall)?
-go version
 
 # ¿Tienes al menos 10 GB libres en disco?
 df -h ~
@@ -703,6 +719,7 @@ free -h     # Linux/WSL
 ### Puntos donde suelen surgir dudas
 - **WSL2 y Ollama:** El servicio de Ollama puede no arrancar automáticamente en WSL2. Solución: `ollama serve &` en terminal separada.
 - **OpenCode + Linuxbrew en WSL2:** Si instalaron OpenCode vía Homebrew de Linux, Greywall puede bloquear el binario de Node de Linuxbrew. Solución: instalar OpenCode vía `npm` con prefijo en home o vía el script `curl`.
+- **Greywall en WSL2 — PATH:** Si usaron el script `curl` para instalar Greywall, asegurarse de que `~/.local/bin` esté en el `$PATH` del usuario.
 - **Greywall en Windows nativo:** Greywall usa `bubblewrap` para el sandbox en Linux; en Windows solo funciona dentro de WSL2.
 - **Modelos lentos sin GPU:** Es normal que los modelos de 7B tarden 5–15 segundos por respuesta en CPU. Para el taller, los modelos de 3B son más ágiles.
 
