@@ -207,38 +207,52 @@ opencode --version
 
 ### 2.2 Configurar Ollama como proveedor local
 
-OpenCode puede cargar y usar modelos de un proveedor auto-hospedado compatible con OpenAI. Esto es útil para quienes quieren experimentar con modelos propios. Se configura estableciendo la variable de entorno `LOCAL_ENDPOINT`.
+OpenCode puede cargar y usar modelos de un proveedor auto-hospedado compatible con OpenAI. Se configura directamente en el archivo `opencode.json` sin necesidad de variables de entorno.
 
-Crea o edita el archivo de configuración:
+Ubicación del archivo de configuración:
 
 ```bash
-# Ubicación del archivo de config (Linux/WSL)
+# Linux / WSL / macOS
 ~/.config/opencode/opencode.json
 
-# macOS
-~/Library/Application Support/opencode/opencode.json
+# Windows
+%APPDATA%\opencode\opencode.json
 ```
 
 Contenido del archivo:
 
 ```json
 {
-  "agents": {
-    "coder": {
-      "model": "local.qwen2.5-coder:3b"
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (local)",
+      "options": {
+        "baseURL": "http://localhost:11434/v1"
+      },
+      "models": {
+        "qwen2.5-coder:3b": {
+          "name": "Qwen 2.5 Coder 3B"
+        }
+      }
+    }
+  },
+  "agent": {
+    "build": {
+      "model": "ollama/qwen2.5-coder:3b"
     }
   }
 }
 ```
 
-Y establece la variable de entorno antes de correr OpenCode:
+Con esta configuración, solo necesitas correr:
 
 ```bash
-export LOCAL_ENDPOINT=http://localhost:11434/v1
 opencode
 ```
 
-> 💡 Puedes agregar `export LOCAL_ENDPOINT=http://localhost:11434/v1` a tu `~/.bashrc` o `~/.zshrc` para no tener que escribirlo cada vez.
+> 💡 El archivo de config se aplica globalmente. Para un proyecto específico, puedes colocar un `opencode.json` en la raíz del proyecto con la misma estructura.
 
 ---
 
@@ -252,8 +266,8 @@ Si eres nuevo usando un agente de codificación IA, aquí algunos ejemplos para 
 # Navegar al proyecto donde quieres trabajar
 cd ~/mi-proyecto
 
-# Iniciar OpenCode
-LOCAL_ENDPOINT=http://localhost:11434/v1 opencode
+# Iniciar OpenCode (Ollama ya configurado en opencode.json)
+opencode
 ```
 
 **Atajos de teclado importantes:**
@@ -277,7 +291,7 @@ OpenCode tiene un modo Plan que desactiva su capacidad de hacer cambios y en su 
 
 1. Crea una carpeta de práctica: `mkdir ~/taller-opencode && cd ~/taller-opencode`
 2. Crea un archivo vacío: `touch calculadora.py`
-3. Inicia OpenCode: `LOCAL_ENDPOINT=http://localhost:11434/v1 opencode`
+3. Inicia OpenCode: `opencode`
 4. En modo Plan, escribe: *"Crea una calculadora en Python con las operaciones básicas y manejo de errores"*
 5. Revisa el plan propuesto, luego cambia a modo Build con `Tab` y acepta los cambios
 6. Usa `/undo` para ver cómo se revierten los cambios
@@ -385,7 +399,7 @@ El modo `--learning` traza qué rutas del sistema de archivos necesita tu comand
 # Correr OpenCode en modo aprendizaje para ver qué rutas necesita
 greywall --learning -- opencode
 
-# Trabaja normalmente por unos minutos, luego Ctrl+C
+# Trabaja normalmente unos minutos, luego Ctrl+C
 # Greywall mostrará las rutas que OpenCode intentó acceder
 ```
 
@@ -399,10 +413,8 @@ Greywall provee plantillas para agentes de codificación populares. La plantilla
 
 ```bash
 # Sandboxear OpenCode con el perfil 'code' (recomendado)
+# Ollama ya está configurado en opencode.json, no se necesita variable de entorno
 greywall --profile code -- opencode
-
-# Con la variable de entorno para Ollama
-LOCAL_ENDPOINT=http://localhost:11434/v1 greywall --profile code -- opencode
 ```
 
 **Tabla de compatibilidad:**
@@ -469,13 +481,13 @@ Greywall incluye protección adicional de "archivos peligrosos" — escrituras b
 2. Abre el dashboard en el navegador: `http://localhost:43080`
 3. Corre OpenCode en modo monitor para ver qué toca:
    ```bash
-   LOCAL_ENDPOINT=http://localhost:11434/v1 greywall -m -- opencode
+   greywall -m -- opencode
    ```
 4. En OpenCode, pide algo simple como *"crea un archivo README.md con una descripción del proyecto"*
 5. Observa en la terminal qué rutas intentó acceder Greywall
 6. Ahora corre con el sandbox real y el perfil `code`:
    ```bash
-   LOCAL_ENDPOINT=http://localhost:11434/v1 greywall --profile code -- opencode
+   greywall --profile code -- opencode
    ```
 
 ---
@@ -491,15 +503,16 @@ Greywall incluye protección adicional de "archivos peligrosos" — escrituras b
 ollama serve
 
 # Terminal 2: Lanzar OpenCode dentro del sandbox de Greywall
+# (Ollama ya configurado en ~/.config/opencode/opencode.json)
 cd ~/mi-proyecto
-LOCAL_ENDPOINT=http://localhost:11434/v1 greywall --profile code -- opencode
+greywall --profile code -- opencode
 ```
 
 ### Flujo recomendado para una sesión de trabajo
 
 ```
 1. cd al directorio del proyecto
-2. Lanzar: LOCAL_ENDPOINT=http://localhost:11434/v1 greywall --profile code -- opencode
+2. Lanzar: greywall --profile code -- opencode
 3. En OpenCode: Tab → modo Plan
 4. Describir la tarea con contexto claro (ver Método PREP abajo)
 5. Revisar el plan propuesto
