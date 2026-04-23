@@ -122,10 +122,10 @@ curl -fsSL https://ollama.com/install.sh | sh
 
 ```bash
 # Descargar un modelo compacto para codificación (~2 GB)
-ollama pull qwen2.5-coder:3b
+ollama pull qwen3:4b
 
 # Interactuar con él directamente en la terminal
-ollama run qwen2.5-coder:3b
+ollama run qwen3:4b
 
 # Salir del chat interactivo
 /bye
@@ -135,8 +135,8 @@ ollama run qwen2.5-coder:3b
 
 ```bash
 ollama list                          # Ver modelos descargados
-ollama show qwen2.5-coder:3b         # Info del modelo (parámetros, tamaño)
-ollama rm qwen2.5-coder:3b           # Eliminar un modelo
+ollama show qwen3:4b                 # Info del modelo (parámetros, tamaño)
+ollama rm qwen3:4b                   # Eliminar un modelo
 ollama ps                            # Ver modelos cargados en memoria
 ```
 
@@ -149,7 +149,7 @@ Ollama expone una API compatible con OpenAI. Puedes probarlo con curl:
 ```bash
 # Chat simple
 curl http://localhost:11434/api/chat -d '{
-  "model": "qwen2.5-coder:3b",
+  "model": "qwen3:4b",
   "messages": [{"role": "user", "content": "Escribe un hola mundo en Python"}],
   "stream": false
 }'
@@ -713,7 +713,7 @@ free -h     # Linux/WSL
 ## 🗒️ Notas para el facilitador
 
 ### Antes del taller (día anterior)
-- Descarga los modelos que vas a demostrar: `ollama pull qwen2.5-coder:3b && ollama pull llama3.2:3b`
+- Descarga los modelos que vas a demostrar: `ollama pull qwen3:4b && ollama pull llama3.2:3b`
 - Prueba el flujo completo: Ollama → OpenCode → Greywall
 - Ten a mano el link del repositorio para compartir en el chat de Zoom
 - Prepara un proyecto de práctica pequeño (un script Python de ~50 líneas funciona bien)
