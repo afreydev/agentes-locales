@@ -10,13 +10,16 @@
 1. [Descripción general](#-descripción-general)
 2. [Herramientas del taller](#-herramientas-del-taller)
 3. [Agenda](#-agenda)
-4. [Módulo 1 — Ollama: modelos LLM locales](#-módulo-1--ollama-modelos-llm-locales)
-5. [Módulo 2 — OpenCode: agente de codificación](#-módulo-2--opencode-agente-de-codificación)
-6. [Módulo 3 — Greywall: sandboxing para agentes IA](#-módulo-3--greywall-sandboxing-para-agentes-ia)
-7. [Módulo 4 — Todo junto: flujo completo](#-módulo-4--todo-junto-flujo-completo)
-8. [Método PREP para trabajar con agentes de código](#-método-prep-para-trabajar-con-agentes-de-código)
-9. [Requisitos previos](#-requisitos-previos)
-10. [Recursos adicionales](#-recursos-adicionales)
+4. [Instalación de WSL2 en Windows](#-instalación-de-wsl2-en-windows)
+5. [Configurar Visual Studio Code con WSL](#-configurar-visual-studio-code-con-wsl)
+6. [Inicio rápido — comandos de instalación](./QUICKSTART.md)
+7. [Módulo 1 — Ollama: modelos LLM locales](#-módulo-1--ollama-modelos-llm-locales)
+8. [Módulo 2 — OpenCode: agente de codificación](#-módulo-2--opencode-agente-de-codificación)
+9. [Módulo 3 — Greywall: sandboxing para agentes IA](#-módulo-3--greywall-sandboxing-para-agentes-ia)
+10. [Módulo 4 — Todo junto: flujo completo](#-módulo-4--todo-junto-flujo-completo)
+11. [Método PREP para trabajar con agentes de código](#-método-prep-para-trabajar-con-agentes-de-código)
+12. [Requisitos previos](#-requisitos-previos)
+13. [Recursos adicionales](#-recursos-adicionales)
 
 ---
 
@@ -59,6 +62,122 @@ Tu computador
 | `1:10 – 1:15` | ☕ Pausa | — |
 | `1:15 – 1:45` | 🔒 Módulo 3 | Greywall: instalar, modo aprendizaje, sandboxear OpenCode |
 | `1:45 – 2:00` | 🔗 Módulo 4 | Flujo completo + Método PREP + Q&A |
+
+---
+
+## 🪟 Instalación de WSL2 en Windows
+
+Si tu equipo tiene Windows, **necesitas WSL2** (Windows Subsystem for Linux) para correr Ollama, OpenCode y Greywall. WSL2 te da un Ubuntu real corriendo dentro de Windows. Si usas macOS o Linux nativo, salta esta sección.
+
+### Requisitos
+- Windows 10 versión 2004 o superior (Build 19041+) **o** Windows 11
+- Permisos de administrador en el equipo
+
+### Pasos
+
+1. **Abre PowerShell como Administrador**
+   - Clic derecho sobre el menú Inicio → *"Terminal (Administrador)"* o *"Windows PowerShell (Administrador)"*.
+
+2. **Ejecuta el comando único de instalación:**
+
+   ```powershell
+   wsl --install
+   ```
+
+   Esto habilita las características necesarias de Windows (Virtual Machine Platform, WSL), establece WSL2 como versión por defecto e instala Ubuntu automáticamente.
+
+3. **Reinicia el equipo** cuando lo solicite.
+
+4. Tras el reinicio, **Ubuntu se abrirá automáticamente** (o búscalo en el menú Inicio). La primera vez te pedirá:
+   - Un nombre de usuario para Linux (puede ser distinto al de Windows)
+   - Una contraseña
+
+5. **Verifica desde PowerShell** que Ubuntu está en WSL2:
+
+   ```powershell
+   wsl --list --verbose
+   ```
+
+   La columna `VERSION` debe mostrar `2`. Si muestra `1`, actualiza con:
+
+   ```powershell
+   wsl --set-default-version 2
+   wsl --set-version Ubuntu 2
+   ```
+
+6. **Verifica desde Ubuntu**:
+
+   ```bash
+   lsb_release -a
+   ```
+
+### Solución de problemas frecuentes
+
+- **`wsl --install` solo muestra ayuda:** WSL ya estaba parcialmente instalado. Lista distros disponibles con `wsl --list --online` y luego instala una con `wsl --install -d Ubuntu`. Si la descarga falla, prueba `wsl --install --web-download -d Ubuntu`.
+- **Quieres una distro distinta a Ubuntu por defecto:** usa `wsl --install -d <Distro>` (ej. `Ubuntu-22.04`, `Debian`).
+- **Virtualización deshabilitada en BIOS:** si la instalación falla con un error de virtualización, entra al BIOS/UEFI y habilita Intel VT-x o AMD-V.
+
+> 💡 De aquí en adelante, **todos los comandos del taller se ejecutan dentro de Ubuntu (WSL2)**, no en PowerShell.
+
+📚 Documentación oficial: [learn.microsoft.com/windows/wsl/install](https://learn.microsoft.com/en-us/windows/wsl/install)
+
+---
+
+## 🧩 Configurar Visual Studio Code con WSL
+
+Recomendamos editar el código del taller con **VS Code conectado a WSL**: Windows aloja la interfaz, pero el editor, la terminal integrada, las extensiones y los procesos corren dentro de Ubuntu. Así trabajas sobre los mismos archivos y entornos que Ollama, OpenCode y Greywall sin problemas de rutas ni permisos.
+
+### Pasos
+
+1. **Instala Visual Studio Code en Windows** (no en WSL) desde [code.visualstudio.com/download](https://code.visualstudio.com/download).
+   - Durante la instalación, marca *"Add to PATH"* (viene activo por defecto).
+
+2. **Instala la extensión WSL en VS Code**
+   - Abre VS Code → ícono de extensiones (`Ctrl+Shift+X`) → busca **`WSL`** (publicado por Microsoft, ID `ms-vscode-remote.remote-wsl`) → *Install*.
+
+3. **Conecta VS Code a tu Ubuntu** (elige una opción):
+
+   **Opción A — desde la terminal de WSL (recomendada):**
+
+   ```bash
+   # Dentro de Ubuntu/WSL2, ubícate en el proyecto
+   cd ~/mi-proyecto
+   code .
+   ```
+
+   La primera vez VS Code descargará el *VS Code Server* dentro de Ubuntu automáticamente.
+
+   **Opción B — desde la interfaz de VS Code:**
+   - Abre VS Code en Windows → `F1` (o `Ctrl+Shift+P`) → escribe **`WSL: Connect to WSL`** → selecciona tu distribución (ej. *Ubuntu*).
+
+4. **Verifica que estás conectado a WSL**
+   - En la esquina inferior izquierda debe aparecer una etiqueta verde como **`WSL: Ubuntu`**.
+   - La terminal integrada (``Ctrl+` ``) debe abrir un shell de Ubuntu, no PowerShell.
+
+5. **(Opcional) Extensiones útiles para el taller**
+
+   Instálalas *dentro de la sesión WSL* — VS Code las marcará como "Install in WSL: Ubuntu":
+   - **Python** (`ms-python.python`)
+   - **GitLens** (`eamodio.gitlens`)
+   - **Markdown All in One** (`yzhang.markdown-all-in-one`)
+
+### Buenas prácticas
+
+- **Guarda tus proyectos dentro del filesystem de Linux** (`~/proyectos/...`), no en `/mnt/c/...`. El acceso desde WSL2 al sistema de archivos de Windows es mucho más lento.
+- **Para abrir OpenCode dentro de VS Code**, simplemente usa la terminal integrada (que ya está dentro de WSL) y ejecuta `opencode` o `greywall --profile code -- opencode` ahí mismo.
+- Si la terminal integrada abre PowerShell en lugar de bash, haz clic en la flecha al lado del `+` y elige el perfil **WSL** o **Ubuntu**.
+
+📚 Documentación oficial: [code.visualstudio.com/docs/remote/wsl](https://code.visualstudio.com/docs/remote/wsl)
+
+---
+
+## 🚀 Inicio rápido — comandos de instalación
+
+> 📅 **Antes del taller**, completa la guía consolidada en **[QUICKSTART.md](./QUICKSTART.md)** para llegar con todo instalado.
+
+Incluye comandos paso a paso para 🪟 Windows (WSL2), 🍎 macOS y 🐧 Linux para Ollama (con `ollama pull qwen3:4b`), OpenCode y Greywall, más una verificación final. Aparta unos 30–45 minutos.
+
+> 💡 La descarga de `qwen3:4b` (~2.6 GB) es la operación más lenta. Déjala corriendo mientras instalas las demás herramientas.
 
 ---
 
@@ -309,15 +428,25 @@ La filosofía recomendada es tratar al agente como "automatización semi-confiab
 
 ### 3.1 Instalación
 
-#### Linux / WSL2 — script automático (más fácil)
-
-Primero instala las dependencias del sistema:
+#### macOS — Homebrew (recomendado en Mac)
 
 ```bash
-sudo apt install bubblewrap socat
+brew tap greyhavenhq/tap
+brew install greywall
+# Instala Greywall y Greyproxy juntos
 ```
 
-Luego instala Greywall con el script oficial:
+#### Linux / WSL2 / macOS — script oficial
+
+Primero, en **Linux / WSL2**, instala las dependencias del sistema. Greywall suele pedir todas estas al ejecutar `greywall check`:
+
+```bash
+sudo apt install bubblewrap socat xdg-dbus-proxy libsecret-tools
+```
+
+> 💡 `bubblewrap` aísla el filesystem, `socat` enruta la red al proxy, `xdg-dbus-proxy` filtra el bus de D-Bus, y `libsecret-tools` permite a Greywall manejar secretos del keyring.
+
+Luego instala Greywall con el script oficial (funciona tanto en Linux como en macOS):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/GreyhavenHQ/greywall/main/install.sh | sh
@@ -329,25 +458,15 @@ Instala el binario en `~/.local/bin/greywall`. Si el comando `greywall` no se re
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
 ```
 
-#### macOS — Homebrew
+#### Go install
 
 ```bash
-brew tap greyhavenhq/tap
-brew install greywall
-# Instala Greywall y Greyproxy juntos
+go install github.com/GreyhavenHQ/greywall/cmd/greywall@latest
 ```
 
-#### Otras opciones
+#### Desde código fuente
 
 ```bash
-# Go install
-go install github.com/GreyhavenHQ/greywall/cmd/greywall@latest
-
-# Mise
-mise use -g github:GreyhavenHQ/greywall
-mise use -g github:GreyhavenHQ/greyproxy
-
-# Desde código fuente
 git clone https://github.com/GreyhavenHQ/greywall
 cd greywall
 make setup && make build
@@ -649,7 +768,7 @@ brew install git node
 
 ```bash
 sudo apt update && sudo apt upgrade -y
-sudo apt install -y curl git build-essential bubblewrap socat
+sudo apt install -y curl git build-essential bubblewrap socat xdg-dbus-proxy libsecret-tools
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
 sudo apt install -y nodejs
 ```
