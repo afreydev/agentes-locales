@@ -8,9 +8,49 @@ Para el contexto completo del taller, consulta el [README.md](./README.md).
 
 > ⏱️ **Aparta unos 30–45 minutos** para completar todos los pasos. La descarga del modelo y de los binarios depende de tu conexión a internet.
 
-> 🪟 **En Windows todos los comandos se ejecutan dentro de Ubuntu (WSL2)**, no en PowerShell. Si aún no tienes WSL2, revisa la sección [Instalación de WSL2 en Windows](./README.md#-instalación-de-wsl2-en-windows) del README **antes** de seguir esta guía.
+> 🪟 **En Windows todos los comandos se ejecutan dentro de Ubuntu (WSL2)**, no en PowerShell. Empieza por el paso **0️⃣** abajo.
 
 > 📦 La descarga del modelo `qwen3:4b` (~2.6 GB) es lo más lento. Déjala corriendo en segundo plano mientras instalas las demás herramientas.
+
+---
+
+## 0️⃣ Instalar WSL2 (solo Windows)
+
+Si usas macOS o Linux nativo, salta al paso 1️⃣.
+
+**Requisitos:** Windows 10 versión 2004+ (Build 19041+) o Windows 11, con permisos de administrador.
+
+1. **Abre PowerShell como Administrador**
+   - Clic derecho sobre el menú Inicio → *"Terminal (Administrador)"* o *"Windows PowerShell (Administrador)"*.
+
+2. **Ejecuta el comando único de instalación:**
+
+   ```powershell
+   wsl --install
+   ```
+
+   Esto habilita las características de Windows necesarias, establece WSL2 por defecto e instala Ubuntu.
+
+3. **Reinicia el equipo** cuando lo solicite.
+
+4. Tras el reinicio, **Ubuntu se abrirá automáticamente** (o búscalo en el menú Inicio). Crea un nombre de usuario y contraseña para Linux.
+
+5. **Verifica desde PowerShell:**
+
+   ```powershell
+   wsl --list --verbose
+   ```
+
+   La columna `VERSION` debe mostrar `2`. Si muestra `1`:
+
+   ```powershell
+   wsl --set-default-version 2
+   wsl --set-version Ubuntu 2
+   ```
+
+6. **A partir de aquí, abre Ubuntu** (desde el menú Inicio o ejecutando `wsl` en PowerShell) y continúa con el paso 1️⃣ dentro de esa terminal.
+
+> 💡 ¿Problemas? Consulta la sección de troubleshooting en el [README → Instalación de WSL2](./README.md#-instalación-de-wsl2-en-windows) o la [doc oficial de Microsoft](https://learn.microsoft.com/en-us/windows/wsl/install).
 
 ---
 
