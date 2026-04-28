@@ -208,10 +208,10 @@ Ollama es el "Docker para modelos de IA": descarga modelos open source, los empa
 
 ### 1.1 Instalación
 
-#### Windows (WSL2) — recomendado para este taller
+#### Windows (WSL2) y Linux (Ubuntu/Debian)
 
 ```bash
-# Dentro de tu terminal WSL2 (Ubuntu)
+# Dentro de tu terminal de Ubuntu (WSL2 o Linux nativo)
 curl -fsSL https://ollama.com/install.sh | sh
 
 # Verificar instalación
@@ -222,17 +222,11 @@ ollama --version
 
 #### macOS
 
-```bash
-# Con Homebrew (recomendado — siempre actualizado)
-brew install ollama
-
-# O descarga el instalador desde ollama.com/download
-```
-
-#### Linux (Ubuntu/Debian nativo)
+Descarga el instalador oficial desde **[ollama.com/download/mac](https://ollama.com/download/mac)** y arrástralo a la carpeta *Aplicaciones*. Esa es la vía recomendada por el equipo de Ollama y la que mejor se integra con el sistema.
 
 ```bash
-curl -fsSL https://ollama.com/install.sh | sh
+# Verificar (después de abrir Ollama.app la primera vez)
+ollama --version
 ```
 
 ---

@@ -67,13 +67,7 @@ ollama serve &
 
 **🍎 macOS:**
 
-```bash
-# Opción A — Homebrew (recomendado)
-brew install ollama
-brew services start ollama
-
-# Opción B — instalador gráfico desde https://ollama.com/download
-```
+Descarga el instalador oficial desde **[ollama.com/download/mac](https://ollama.com/download/mac)** y arrástralo a *Aplicaciones*. Ábrelo una vez para que el servicio quede corriendo en segundo plano.
 
 **Descargar el modelo del taller (todos los SO):**
 
