@@ -275,7 +275,42 @@ curl http://localhost:11434/api/tags
 
 ---
 
-### 1.4 Mini-ejercicio (5 min)
+### 1.4 Ampliar el contexto de Ollama (Linux / WSL2)
+
+Por defecto Ollama usa una ventana de contexto pequeña (~2 048 tokens). Para proyectos de código reales conviene ampliarla y además exponer el servidor en todas las interfaces de red (útil si quieres acceder a Ollama desde otra herramienta o desde el host de WSL2).
+
+Edita el servicio de systemd con:
+
+```bash
+sudo systemctl edit ollama
+```
+
+Agrega lo siguiente entre los comentarios que indica el editor (el archivo que se edita es `/etc/systemd/system/ollama.service.d/override.conf`):
+
+```ini
+[Service]
+Environment="OLLAMA_HOST=0.0.0.0:11434"
+Environment="OLLAMA_CONTEXT_LENGTH=64000"
+```
+
+Guarda y aplica los cambios:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart ollama
+```
+
+> ⚠️ **En WSL2** los servicios de systemd pueden no estar activos. Verifica con `systemctl is-active ollama`. Si no está corriendo como servicio, puedes exportar las variables antes de lanzar `ollama serve`:
+>
+> ```bash
+> export OLLAMA_HOST=0.0.0.0:11434
+> export OLLAMA_CONTEXT_LENGTH=64000
+> ollama serve &
+> ```
+
+---
+
+### 1.6 Mini-ejercicio (5 min)
 
 1. Descarga el modelo `llama3.2:3b` con `ollama pull llama3.2:3b`
 2. Corre el modelo con `ollama run llama3.2:3b`
@@ -340,19 +375,22 @@ Contenido del archivo:
   "provider": {
     "ollama": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "Ollama (local)",
+      "name": "Ollama",
       "options": {
         "baseURL": "http://localhost:11434/v1"
       },
       "models": {
-        "qwen2.5-coder:3b": {
-          "name": "Qwen 2.5 Coder 3B"
+        "qwen3:4b": {
+          "name": "Qwen3 4b",
+          "tools": true
         }
       }
     }
-  },
+  }
 }
 ```
+
+> 💡 `"tools": true` habilita el uso de herramientas (tool use) en el modelo, lo que permite a OpenCode leer archivos, ejecutar comandos y hacer cambios en el código. Asegúrate de incluirlo para aprovechar todas las capacidades del agente.
 
 Con esta configuración, solo necesitas correr:
 
