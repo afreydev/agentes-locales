@@ -385,6 +385,19 @@ Contenido del archivo:
           "tools": true
         }
       }
+    },
+    "sglang": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "SGLang",
+      "options": {
+        "baseURL": "http://192.168.1.55:3001/v1"
+      },
+      "models": {
+        "QuantTrio/Qwen3.5-9B-AWQ": {
+          "name": "Qwen3.5 9B AWQ",
+          "tools": true
+        }
+      }
     }
   }
 }
@@ -625,12 +638,11 @@ Greywall incluye protección adicional de "archivos peligrosos" — escrituras b
    - **macOS con Homebrew:** ya instalado — solo verifica con `greywall check`
    - **Linux / WSL2 / curl install:** ejecuta `greywall setup`
 2. Abre el dashboard en el navegador: `http://localhost:43080`
-3. Corre OpenCode en modo monitor para ver qué toca:
+3. Corre `curl` en modo monitor para ver qué conexiones intenta:
    ```bash
-   greywall -m -- opencode
+   greywall -m -- curl www.udea.edu.co
    ```
-4. En OpenCode, pide algo simple como *"crea un archivo README.md con una descripción del proyecto"*
-5. Observa en la terminal qué rutas intentó acceder Greywall
+4. Observa en la terminal qué conexiones de red registró Greywall
 6. Ahora corre con el sandbox real y el perfil `code`:
    ```bash
    greywall --profile code -- opencode
